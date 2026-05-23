@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TSI Wealth Financing Analysis Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0a1628;
+    --navy2: #0f2040;
+    --navy3: #162a50;
+    --panel: #1a2f55;
+    --panel2: #1e3660;
+    --gold: #c8a84b;
+    --gold2: #e8c96a;
+    --gold3: #f5e0a0;
+    --text: #e8e4d8;
+    --text2: #a8a090;
+    --text3: #6a6458;
+    --accent: #4a90d9;
+    --accent2: #6aafe8;
+    --green: #3aaa6a;
+    --red: #e05050;
+    --border: rgba(200,168,75,0.2);
+    --border2: rgba(200,168,75,0.4);
+    --radius: 6px;
+    --radius2: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--navy);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 13px;
+  }
+  .app-header {
+    background: linear-gradient(135deg, var(--navy2) 0%, var(--navy3) 100%);
+    border-bottom: 1px solid var(--border2);
+    padding: 18px 28px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .app-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 18px; font-weight: 500;
+    color: var(--gold2);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .app-subtitle { font-size: 11px; color: var(--text2); letter-spacing: 1px; margin-top: 3px; }
+
+  .type-switcher {
+    display: flex; gap: 0;
+    background: var(--navy);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius2);
+    padding: 3px;
+  }
+  .type-btn {
+    padding: 8px 20px;
+    border: none; background: transparent;
+    color: var(--text2); font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px; letter-spacing: 1px; text-transform: uppercase;
+    cursor: pointer; border-radius: 7px;
+    transition: all 0.2s;
+  }
+  .type-btn.active {
+    background: var(--gold);
+    color: var(--navy);
+    font-weight: 600;
+  }
+  .type-btn:hover:not(.active) { color: var(--gold3); }
+
+  .main { padding: 20px 28px; }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius2);
+    padding: 18px 20px;
+    margin-bottom: 16px;
+  }
+  .panel-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .panel-title::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+
+  .fields-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+  }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label {
+    font-size: 10px; letter-spacing: 0.8px; text-transform: uppercase;
+    color: var(--text2);
+  }
+  .field input, .field select {
+    background: var(--navy2);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    padding: 8px 10px;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+  .field input:focus, .field select:focus { border-color: var(--gold); }
+  .field input[readonly] {
+    background: var(--navy);
+    color: var(--gold2);
+    font-weight: 500;
+    cursor: default;
+  }
+  .field .val-display {
+    background: var(--navy);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--gold2);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px; font-weight: 500;
+    padding: 8px 10px;
+  }
+
+  .result-row {
+    display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;
+  }
+  .result-card {
+    background: var(--navy2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    flex: 1; min-width: 120px;
+  }
+  .result-card .rc-label {
+    font-size: 10px; letter-spacing: 0.8px; text-transform: uppercase;
+    color: var(--text3); margin-bottom: 4px;
+  }
+  .result-card .rc-val {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 15px; font-weight: 500; color: var(--gold2);
+  }
+  .result-card.highlight { border-color: var(--gold); background: rgba(200,168,75,0.08); }
+  .result-card.highlight .rc-val { color: var(--gold); font-size: 18px; }
+  .result-card.green .rc-val { color: var(--green); }
+  .result-card.red .rc-val { color: var(--red); }
+
+  /* Amortization table */
+  .table-wrap {
+    overflow: auto;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    max-height: 420px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  thead tr { position: sticky; top: 0; z-index: 2; }
+  thead th {
+    background: var(--navy2);
+    color: var(--gold);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9.5px; letter-spacing: 1px; text-transform: uppercase;
+    padding: 9px 10px;
+    text-align: right;
+    border-bottom: 1px solid var(--border2);
+    white-space: nowrap;
+  }
+  thead th:first-child { text-align: left; }
+  tbody tr { border-bottom: 1px solid rgba(255,255,255,0.04); }
+  tbody tr:hover { background: rgba(200,168,75,0.04); }
+  tbody tr.pp-row { background: rgba(74,144,217,0.07); }
+  tbody td {
+    padding: 7px 10px;
+    text-align: right;
+    color: var(--text2);
+    font-family: 'IBM Plex Mono', monospace;
+    white-space: nowrap;
+  }
+  tbody td:first-child { text-align: left; color: var(--text3); }
+  td.pos { color: var(--green); }
+  td.neg { color: var(--red); }
+  td.bold { color: var(--text); font-weight: 500; }
+  td.gold { color: var(--gold2); }
+
+  .seg-divider { height: 1px; background: var(--border); margin: 8px 0 16px; }
+  .type-page { display: none; }
+  .type-page.active { display: block; }
+  .section-label {
+    font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--text3); margin-bottom: 10px; margin-top: 14px;
+  }
+  .badge {
+    display: inline-block;
+    background: rgba(200,168,75,0.15);
+    border: 1px solid var(--border2);
+    color: var(--gold);
+    font-size: 9px; font-family: 'IBM Plex Mono', monospace;
+    letter-spacing: 1px; padding: 2px 8px; border-radius: 3px;
+    text-transform: uppercase; margin-bottom: 4px;
+  }
+  .regen-btn {
+    background: var(--gold);
+    color: var(--navy);
+    border: none; border-radius: var(--radius);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px; font-weight: 600; letter-spacing: 1px;
+    padding: 9px 18px; cursor: pointer;
+    text-transform: uppercase;
+    transition: background 0.2s, transform 0.1s;
+    margin-top: 12px;
+  }
+  .regen-btn:hover { background: var(--gold2); }
+  .regen-btn:active { transform: scale(0.98); }
+  .info-note {
+    font-size: 10.5px; color: var(--text3); margin-top: 8px;
+    padding: 8px 12px;
+    background: rgba(74,144,217,0.07);
+    border-left: 2px solid var(--accent);
+    border-radius: 0 var(--radius) var(--radius) 0;
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .round-toggle {
+    display: flex; gap: 0;
+    background: var(--navy);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2px;
+    margin-top: 6px;
+  }
+  .round-btn {
+    flex: 1; padding: 5px 8px;
+    border: none; background: transparent;
+    color: var(--text3); font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px; letter-spacing: 0.5px;
+    cursor: pointer; border-radius: 4px;
+    transition: all 0.15s;
+  }
+  .round-btn.active {
+    background: var(--navy3);
+    color: var(--gold2);
+    font-weight: 600;
+    border: 1px solid var(--border);
+  }
+  .month-selects { display: flex; gap: 6px; }
+  .month-selects select { flex: 1; }
+  @media(max-width: 600px) {
+    .two-col { grid-template-columns: 1fr; }
+    .app-header { flex-direction: column; gap: 12px; align-items: flex-start; }
+    .main { padding: 16px; }
+  }
+
+  /* Balance Chart */
+  .chart-panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius2);
+    padding: 18px 20px;
+    margin-bottom: 16px;
+  }
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+    height: 280px;
+  }
+  canvas.balance-chart {
+    width: 100% !important;
+    height: 100% !important;
+  }
+  .chart-legend {
+    display: flex; gap: 20px; flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 6px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px; letter-spacing: 0.5px; color: var(--text2);
+  }
+  .legend-dot {
+    width: 12px; height: 3px; border-radius: 2px;
+  }
+  .legend-dot.original { background: var(--accent2); }
+  .legend-dot.adjusted { background: var(--gold); }
+  .chart-tooltip {
+    position: absolute;
+    background: var(--navy2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    color: var(--text);
+    pointer-events: none;
+    display: none;
+    z-index: 10;
+    white-space: nowrap;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+  }
+  .chart-tooltip .tt-month { color: var(--text2); font-size: 9.5px; margin-bottom: 4px; }
+  .chart-tooltip .tt-orig { color: var(--accent2); margin-bottom: 2px; }
+  .chart-tooltip .tt-adj  { color: var(--gold); }
+  .chart-no-data {
+    display: flex; align-items: center; justify-content: center;
+    height: 100%; color: var(--text3);
+    font-size: 11px; letter-spacing: 0.5px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div>
+    <div class="app-title">TSI Wealth Financing Analysis Tool</div>
+    <div class="app-subtitle">Financing Calculator & Amortization Analyser</div>
+  </div>
+  <div class="type-switcher">
+    <button class="type-btn active" onclick="switchType(1)">Type 1 · Reducing Balance</button>
+    <button class="type-btn" onclick="switchType(2)">Type 2 · Sum of Digit</button>
+  </div>
+</div>
+
+<div class="main">
+
+<!-- ======================== TYPE 1 ======================== -->
+<div id="page1" class="type-page active">
+
+  <div class="panel">
+    <div class="panel-title">Segment 1 — Current Financing Details</div>
+
+    <div class="fields-grid">
+      <div class="field">
+        <label>Current Outstanding Balance (RM)</label>
+        <input type="number" id="t1_balance" value="150000" step="100" oninput="t1Calc()">
+      </div>
+      <div class="field">
+        <label>Current Rate (% p.a.)</label>
+        <input type="number" id="t1_rate" value="4.5" step="0.01" oninput="t1Calc()">
+      </div>
+      <div class="field">
+        <label>Remaining Tenure (months)</label>
+        <input type="number" id="t1_tenure" value="240" step="1" oninput="t1Calc()">
+      </div>
+      <div class="field">
+        <label>Current Month</label>
+        <div class="month-selects">
+          <select id="t1_start_mm" onchange="t1Calc()"></select>
+          <select id="t1_start_yyyy" onchange="t1Calc()"></select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Extra Payment / Month (RM)</label>
+        <input type="number" id="t1_extra" value="0" step="100" min="0" oninput="t1Calc()">
+      </div>
+    </div>
+
+    <div style="margin-top:16px;">
+      <div class="result-row">
+        <div class="result-card highlight" style="position:relative;">
+          <div class="rc-label">Base Monthly Payment</div>
+          <div class="rc-val" id="t1_monthly">–</div>
+          <div class="round-toggle" style="margin-top:8px;">
+            <button class="round-btn active" id="t1_round_ceil" onclick="setRounding('ceil')">Ceiling</button>
+            <button class="round-btn" id="t1_round_2dp" onclick="setRounding('2dp')">2 Decimal</button>
+          </div>
+        </div>
+        <div class="result-card highlight" style="border-color:var(--green);background:rgba(58,170,106,0.08);">
+          <div class="rc-label" style="color:var(--green);">Total Monthly Payment</div>
+          <div class="rc-val" id="t1_total_monthly" style="color:var(--green);font-size:18px;">–</div>
+          <div style="font-size:9px;color:var(--text3);margin-top:4px;font-family:'IBM Plex Mono',monospace;">Base + Extra Payment</div>
+        </div>
+        <div class="result-card">
+          <div class="rc-label">Current Financing Rate</div>
+          <div class="rc-val" id="t1_eff_rate">–</div>
+        </div>
+        <div class="result-card">
+          <div class="rc-label">Current Month</div>
+          <div class="rc-val" id="t1_cur_mon">–</div>
+        </div>
+        <div class="result-card">
+          <div class="rc-label">Financing Completion</div>
+          <div class="rc-val" id="t1_end_mon">–</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Segment 2 — Advance Principal Payment</div>
+
+    <div class="fields-grid">
+      <div class="field">
+        <label>Advance Principal Payment (RM)</label>
+        <input type="number" id="t1_pp_amount" value="0" step="100" oninput="t1Calc()">
+      </div>
+      <div class="field">
+        <label>Start Date of PP</label>
+        <div class="month-selects">
+          <select id="t1_pp_start_mm" onchange="t1Calc()"></select>
+          <select id="t1_pp_start_yyyy" onchange="t1Calc()"></select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Frequency (every N months)</label>
+        <select id="t1_pp_freq" onchange="t1Calc()">
+          <option value="1">Every 1 month</option>
+          <option value="2">Every 2 months</option>
+          <option value="3">Every 3 months</option>
+          <option value="4">Every 4 months</option>
+          <option value="5">Every 5 months</option>
+          <option value="6">Every 6 months</option>
+          <option value="7">Every 7 months</option>
+          <option value="8">Every 8 months</option>
+          <option value="9">Every 9 months</option>
+          <option value="10">Every 10 months</option>
+          <option value="11">Every 11 months</option>
+          <option value="12">Every 12 months</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="margin-top:16px;">
+      <div class="result-row">
+        <div class="result-card green">
+          <div class="rc-label">Adjusted Tenure (months)</div>
+          <div class="rc-val" id="t1_adj_tenure">–</div>
+        </div>
+        <div class="result-card green">
+          <div class="rc-label">Duration Saved (months)</div>
+          <div class="rc-val" id="t1_saved">–</div>
+        </div>
+        <div class="result-card">
+          <div class="rc-label">New Completion Month</div>
+          <div class="rc-val" id="t1_new_end">–</div>
+        </div>
+        <div class="result-card green">
+          <div class="rc-label">Saving of Profit</div>
+          <div class="rc-val" id="t1_profit_saving">–</div>
+        </div>
+      </div>
+    </div>
+    <div class="info-note">Principal prepayments do not alter the monthly repayment amount. Only a rate change will affect the monthly instalment.</div>
+  </div>
+
+  <div class="chart-panel" id="t1_chart_panel">
+    <div class="panel-title">Balance Trajectory — Original vs Adjusted</div>
+    <div class="chart-legend">
+      <div class="legend-item"><div class="legend-dot original"></div> Original Balance (no prepayment)</div>
+      <div class="legend-item"><div class="legend-dot adjusted"></div> Adjusted Balance (with prepayment)</div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="t1_chart"></canvas>
+      <div class="chart-tooltip" id="t1_tooltip">
+        <div class="tt-month" id="t1_tt_month"></div>
+        <div class="tt-orig" id="t1_tt_orig"></div>
+        <div class="tt-adj"  id="t1_tt_adj"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel"> — all subsequent rows inherit it automatically. A second override further down creates a new rate segment. Rows with advance principal payment are highlighted in blue.</div>
+    <div class="table-wrap">
+      <table id="t1_table">
+        <thead>
+          <tr>
+            <th>Month #</th>
+            <th>Month</th>
+            <th>Outstanding Balance</th>
+            <th>Monthly Repayment</th>
+            <th>Rate (% p.a.)</th>
+            <th>Principal</th>
+            <th>Profit</th>
+            <th>Extra Payment</th>
+            <th>PP Made</th>
+            <th>New O/S Balance</th>
+          </tr>
+        </thead>
+        <tbody id="t1_tbody">
+          <tr><td colspan="9" style="text-align:center;padding:20px;color:var(--text3);">Enter details above to generate schedule</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ======================== TYPE 2 ======================== -->
+<div id="page2" class="type-page">
+
+  <div class="panel">
+    <div class="panel-title">Segment 1 — Financing Details</div>
+
+    <div class="fields-grid">
+      <div class="field">
+        <label>Financing Amount (RM)</label>
+        <input type="number" id="t2_amount" value="100000" step="100" oninput="t2Calc()">
+      </div>
+      <div class="field">
+        <label>Financing Tenure (months)</label>
+        <input type="number" id="t2_tenure" value="120" step="1" oninput="t2Calc()">
+      </div>
+      <div class="field">
+        <label>Take-Up Month</label>
+        <input type="month" id="t2_takeup" oninput="t2Calc()">
+      </div>
+      <div class="field">
+        <label>Nominal Financing Rate (% p.a.)</label>
+        <input type="number" id="t2_rate" value="4.5" step="0.01" oninput="t2Calc()">
+      </div>
+    </div>
+
+    <div style="margin-top:16px;">
+      <div class="result-row">
+        <div class="result-card highlight">
+          <div class="rc-label">Monthly Payment</div>
+          <div class="rc-val" id="t2_monthly">–</div>
+          <div class="round-toggle" style="margin-top:8px;">
+            <button class="round-btn active" id="t2_round_ceil" onclick="setRounding2('ceil')">Ceiling</button>
+            <button class="round-btn" id="t2_round_2dp" onclick="setRounding2('2dp')">2 Decimal</button>
+          </div>
+        </div>
+        <div class="result-card">
+          <div class="rc-label">Effective Rate</div>
+          <div class="rc-val" id="t2_eff">–</div>
+        </div>
+        <div class="result-card">
+          <div class="rc-label">Take-Up Month</div>
+          <div class="rc-val" id="t2_takeup_disp">–</div>
+        </div>
+        <div class="result-card">
+          <div class="rc-label">Financing Completion</div>
+          <div class="rc-val" id="t2_end">–</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Segment 2 — Extra Cash Saving</div>
+
+    <div class="fields-grid">
+      <div class="field">
+        <label>Extra Cash Amount (RM)</label>
+        <input type="number" id="t2_extra" value="0" step="100" oninput="t2Calc()">
+      </div>
+      <div class="field">
+        <label>Start of Saving</label>
+        <input type="month" id="t2_extra_start" oninput="t2Calc()">
+      </div>
+      <div class="field">
+        <label>Frequency (every N months)</label>
+        <select id="t2_extra_freq" onchange="t2Calc()">
+          <option value="1">Every 1 month</option>
+          <option value="2">Every 2 months</option>
+          <option value="3">Every 3 months</option>
+          <option value="4">Every 4 months</option>
+          <option value="5">Every 5 months</option>
+          <option value="6">Every 6 months</option>
+          <option value="7">Every 7 months</option>
+          <option value="8">Every 8 months</option>
+          <option value="9">Every 9 months</option>
+          <option value="10">Every 10 months</option>
+          <option value="11">Every 11 months</option>
+          <option value="12">Every 12 months</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="margin-top:16px;">
+      <div class="result-row">
+        <div class="result-card green">
+          <div class="rc-label">Adjusted Tenure (months)</div>
+          <div class="rc-val" id="t2_adj_tenure">–</div>
+        </div>
+        <div class="result-card green">
+          <div class="rc-label">Duration Saved (months)</div>
+          <div class="rc-val" id="t2_saved">–</div>
+        </div>
+        <div class="result-card">
+          <div class="rc-label">New Completion Month</div>
+          <div class="rc-val" id="t2_new_end">–</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-panel" id="t2_chart_panel">
+    <div class="panel-title">Balance Trajectory — Original vs Adjusted</div>
+    <div class="chart-legend">
+      <div class="legend-item"><div class="legend-dot original"></div> Original Principal Balance (no extra saving)</div>
+      <div class="legend-item"><div class="legend-dot adjusted"></div> Adjusted Principal Balance (with extra saving)</div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="t2_chart"></canvas>
+      <div class="chart-tooltip" id="t2_tooltip">
+        <div class="tt-month" id="t2_tt_month"></div>
+        <div class="tt-orig" id="t2_tt_orig"></div>
+        <div class="tt-adj"  id="t2_tt_adj"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Amortization Schedule</div>
+    <div class="table-wrap">
+      <table id="t2_table">
+        <thead>
+          <tr>
+            <th>No.</th>
+            <th>Month</th>
+            <th>Repayment</th>
+            <th>Profit Paid</th>
+            <th>Principal Paid</th>
+            <th>Principal Balance</th>
+            <th>Total Balance</th>
+          </tr>
+        </thead>
+        <tbody id="t2_tbody">
+          <tr><td colspan="7" style="text-align:center;padding:20px;color:var(--text3);">Enter details above to generate schedule</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<script>
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function fmtMon(ym) {
+  if (!ym) return '–';
+  const [y,m] = ym.split('-');
+  return MONTHS[parseInt(m)-1] + ' ' + y;
+}
+
+function addMonths(ym, n) {
+  let [y,m] = ym.split('-').map(Number);
+  m += n; y += Math.floor((m-1)/12); m = ((m-1)%12)+1;
+  return y+'-'+(m<10?'0'+m:m);
+}
+
+function monthDiff(from, to) {
+  let [fy,fm] = from.split('-').map(Number);
+  let [ty,tm] = to.split('-').map(Number);
+  return (ty-fy)*12+(tm-fm);
+}
+
+function fmt(n, d=2) { return parseFloat(n).toLocaleString('en-MY',{minimumFractionDigits:d,maximumFractionDigits:d}); }
+function fmtRM(n, rmode) {
+  if (rmode==='ceil') return 'RM '+fmt(Math.ceil(n*100)/100, 2);
+  return 'RM '+fmt(parseFloat(n.toFixed(2)), 2);
+}
+
+let t1RoundMode = 'ceil'; // 'ceil' or '2dp'
+
+function setRounding(mode) {
+  t1RoundMode = mode;
+  document.getElementById('t1_round_ceil').classList.toggle('active', mode==='ceil');
+  document.getElementById('t1_round_2dp').classList.toggle('active', mode==='2dp');
+  // Clear rate overrides and recalc
+  Object.keys(t1RateOverrides).forEach(k=>delete t1RateOverrides[k]);
+  t1Calc();
+}
+
+function applyMonthly(raw) {
+  if (t1RoundMode==='ceil') return Math.ceil(raw);
+  return parseFloat(raw.toFixed(2));
+}
+
+let t2RoundMode = 'ceil';
+
+function setRounding2(mode) {
+  t2RoundMode = mode;
+  document.getElementById('t2_round_ceil').classList.toggle('active', mode==='ceil');
+  document.getElementById('t2_round_2dp').classList.toggle('active', mode==='2dp');
+  t2Calc();
+}
+
+function applyMonthly2(raw) {
+  if (t2RoundMode==='ceil') return Math.ceil(raw);
+  return parseFloat(raw.toFixed(2));
+}
+
+function switchType(t) {
+  document.querySelectorAll('.type-page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.type-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page'+t).classList.add('active');
+  document.querySelectorAll('.type-btn')[t-1].classList.add('active');
+  // Re-render chart now that the panel is visible and has real dimensions
+  requestAnimationFrame(() => { if(t===1) buildT1ChartData(); else buildT2ChartData(); });
+}
+
+// Build month/year dropdowns
+function buildMonthDropdowns(mmId, yyyyId, defYm, onchange) {
+  const mmSel = document.getElementById(mmId);
+  const yyyySel = document.getElementById(yyyyId);
+  mmSel.innerHTML = '';
+  yyyySel.innerHTML = '';
+  MONTHS.forEach((m,i) => {
+    const o = document.createElement('option');
+    o.value = (i+1<10?'0':'')+(i+1); o.textContent = m;
+    mmSel.appendChild(o);
+  });
+  const nowY = new Date().getFullYear();
+  for (let y = nowY-5; y <= nowY+30; y++) {
+    const o = document.createElement('option');
+    o.value = y; o.textContent = y;
+    yyyySel.appendChild(o);
+  }
+  if (defYm) {
+    const [dy, dm] = defYm.split('-');
+    mmSel.value = dm;
+    yyyySel.value = dy;
+  }
+}
+
+function getMonthVal(mmId, yyyyId) {
+  const mm = document.getElementById(mmId).value;
+  const yyyy = document.getElementById(yyyyId).value;
+  if (!mm || !yyyy) return '';
+  return yyyy+'-'+mm;
+}
+
+// ---- TYPE 1: Reducing Balance ----
+const t1RateOverrides = {};
+
+function t1Calc() {
+  const bal = parseFloat(document.getElementById('t1_balance').value)||0;
+  const rateAnn = parseFloat(document.getElementById('t1_rate').value)||0;
+  const tenure = parseInt(document.getElementById('t1_tenure').value)||0;
+  const startMon = getMonthVal('t1_start_mm','t1_start_yyyy');
+  const ppAmt = parseFloat(document.getElementById('t1_pp_amount').value)||0;
+  const ppStart = getMonthVal('t1_pp_start_mm','t1_pp_start_yyyy');
+  const ppFreq = parseInt(document.getElementById('t1_pp_freq').value)||1;
+  const extraPmt = parseFloat(document.getElementById('t1_extra').value)||0;
+
+  if (!bal || !tenure || !startMon) return;
+
+  const rMon = rateAnn/100/12;
+  let rawMonthly;
+  if (rMon===0) rawMonthly = bal/tenure;
+  else rawMonthly = bal * rMon * Math.pow(1+rMon,tenure) / (Math.pow(1+rMon,tenure)-1);
+  const monthly = applyMonthly(rawMonthly);
+
+  document.getElementById('t1_monthly').textContent = 'RM ' + fmt(monthly, t1RoundMode==='ceil' ? 0 : 2);
+  document.getElementById('t1_total_monthly').textContent = 'RM ' + fmt(monthly + extraPmt, t1RoundMode==='ceil' ? 0 : 2);
+  document.getElementById('t1_eff_rate').textContent = rateAnn.toFixed(2)+'% p.a.';
+  document.getElementById('t1_cur_mon').textContent = fmtMon(startMon);
+  document.getElementById('t1_end_mon').textContent = fmtMon(addMonths(startMon, tenure));
+
+  // Build schedule — rate cascades forward from each override
+  // t1RateOverrides[rowNum] = explicit rate set by user for that row
+  // Effective rate for row i = last override at or before i, else base rate
+  let rows = [];
+  let outBal = bal;
+  let curMonthly = monthly;
+  let lastRate = rateAnn;   // tracks the currently active rate
+  let lastRateRow = 0;      // row number where the last rate was established
+  let recalcNeeded = false; // flag: need to recalc monthly for this row
+
+  for (let i = 1; i <= tenure && outBal > 0.005; i++) {
+    const mon = addMonths(startMon, i-1);
+
+    // Check if there is a user override exactly on this row
+    if (t1RateOverrides[i] !== undefined) {
+      lastRate = t1RateOverrides[i];
+      lastRateRow = i;
+      recalcNeeded = true;
+    }
+
+    const rowRate = lastRate;
+    const rowRMon = rowRate/100/12;
+
+    // Recalculate monthly payment when rate changes
+    if (recalcNeeded) {
+      const remTenure = tenure - i + 1;
+      let rawNew;
+      if (rowRMon===0) rawNew = outBal / remTenure;
+      else rawNew = outBal * rowRMon * Math.pow(1+rowRMon,remTenure) / (Math.pow(1+rowRMon,remTenure)-1);
+      curMonthly = applyMonthly(rawNew);
+      recalcNeeded = false;
+    }
+
+    const profit = outBal * rowRMon;
+    let principal = curMonthly - profit;
+    if (principal < 0) principal = 0;
+    if (principal > outBal) principal = outBal;
+
+    // Extra payment: applied every month as additional principal, capped at remaining balance
+    let extraMade = 0;
+    if (extraPmt > 0) {
+      extraMade = Math.min(extraPmt, Math.max(0, outBal - principal));
+    }
+
+    // Advance principal payment (Segment 2): applied on top, capped at remaining balance
+    let ppMade = 0;
+    if (ppAmt > 0 && ppStart && mon >= ppStart) {
+      const mfpp = monthDiff(ppStart, mon);
+      if (mfpp >= 0 && mfpp % ppFreq === 0) {
+        ppMade = Math.min(ppAmt, Math.max(0, outBal - principal - extraMade));
+      }
+    }
+
+    const newBal = Math.max(0, outBal - principal - extraMade - ppMade);
+    rows.push({ i, mon, outBal, monthly: curMonthly, rate: rowRate, profit, principal, extraMade, ppMade, newBal,
+                isOverride: t1RateOverrides[i] !== undefined });
+    outBal = newBal;
+    if (outBal < 0.005) break;
+  }
+
+  const adjTenure = rows.length;
+  const saved = tenure - adjTenure;
+  document.getElementById('t1_adj_tenure').textContent = adjTenure + ' months';
+  document.getElementById('t1_saved').textContent = (saved>0?saved:0) + ' months';
+  document.getElementById('t1_new_end').textContent = fmtMon(addMonths(startMon, adjTenure));
+
+  // Saving of Profit = total initial repayment - total adjusted repayment (including extra and PP)
+  const totalInitialRepayment = monthly * tenure;
+  const totalAdjustedRepayment = rows.reduce((sum, r) => sum + r.monthly + r.extraMade + r.ppMade, 0);
+  const profitSaving = totalInitialRepayment - totalAdjustedRepayment;
+  document.getElementById('t1_profit_saving').textContent = 'RM ' + fmt(Math.max(0, profitSaving), t1RoundMode==='ceil'?0:2);
+
+  const tbody = document.getElementById('t1_tbody');
+  tbody.innerHTML = '';
+  rows.forEach(r => {
+    const tr = document.createElement('tr');
+    if (r.extraMade > 0 || r.ppMade > 0) tr.classList.add('pp-row');
+    const rateStyle = r.isOverride
+      ? 'color:var(--gold2);font-weight:600;border-bottom:1px solid var(--gold);'
+      : 'color:var(--text);border-bottom:1px solid var(--border);';
+    tr.innerHTML = `
+      <td class="bold">${r.i}</td>
+      <td>${fmtMon(r.mon)}</td>
+      <td class="gold">${fmt(r.outBal)}</td>
+      <td>${fmt(r.monthly, t1RoundMode==='ceil' ? 0 : 2)}</td>
+      <td><input type="number" step="0.01" value="${r.rate.toFixed(2)}"
+          style="width:72px;background:transparent;border:none;${rateStyle}font-family:'IBM Plex Mono',monospace;font-size:11px;padding:2px 0;outline:none;"
+          onchange="t1RateChange(${r.i}, this.value)" title="Set rate from this row onward"></td>
+      <td class="pos">${fmt(r.principal)}</td>
+      <td class="neg">${fmt(r.profit)}</td>
+      <td class="${r.extraMade>0?'pos bold':'text3'}">${r.extraMade>0?fmt(r.extraMade):'–'}</td>
+      <td class="${r.ppMade>0?'pos bold':'text3'}">${r.ppMade>0?fmt(r.ppMade):'–'}</td>
+      <td class="gold">${fmt(r.newBal)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // Render balance chart
+  requestAnimationFrame(buildT1ChartData);
+}
+
+function t1RateChange(rowNum, val) {
+  const v = parseFloat(val);
+  if (!isNaN(v) && v >= 0) {
+    t1RateOverrides[rowNum] = v;
+  }
+  t1Calc();
+}
+
+// ---- TYPE 2: Sum of Digit ----
+function t2Calc() {
+  const amount = parseFloat(document.getElementById('t2_amount').value)||0;
+  const tenure = parseInt(document.getElementById('t2_tenure').value)||0;
+  const takeup = document.getElementById('t2_takeup').value;
+  const nomRate = parseFloat(document.getElementById('t2_rate').value)||0;
+  const extraAmt = parseFloat(document.getElementById('t2_extra').value)||0;
+  const extraStart = document.getElementById('t2_extra_start').value;
+  const extraFreq = parseInt(document.getElementById('t2_extra_freq').value)||1;
+
+  if (!amount || !tenure || !takeup) return;
+
+  const totalProfit = amount * (nomRate/100) * (tenure/12);
+  const totalFinancing = amount + totalProfit;
+  const monthly = applyMonthly2(totalFinancing / tenure);
+  const sodDenom = tenure * (tenure + 1) / 2;
+  const effRate = (2 * tenure * (nomRate/100)) / (tenure + 1) * 100;
+
+  document.getElementById('t2_monthly').textContent = 'RM ' + fmt(monthly, t2RoundMode==='ceil' ? 0 : 2);
+  document.getElementById('t2_eff').textContent = effRate.toFixed(2)+'% p.a.';
+  document.getElementById('t2_takeup_disp').textContent = fmtMon(takeup);
+  document.getElementById('t2_end').textContent = fmtMon(addMonths(takeup, tenure));
+
+  const rows = [];
+  let principalBal = amount;
+  let profitBal = totalProfit;
+
+  for (let i = 1; i <= tenure && (principalBal + profitBal) > 0.005; i++) {
+    const mon = addMonths(takeup, i-1);
+    const digitWeight = tenure - i + 1;
+    // Profit paid this month via sum-of-digits weighting
+    const profitPaid = totalProfit * digitWeight / sodDenom;
+    // Principal paid = repayment - profit paid
+    const principalPaid = monthly - profitPaid;
+
+    // Extra cash saving applied
+    let extraPrincipal = 0;
+    if (extraAmt > 0 && extraStart && mon >= extraStart) {
+      const mFromStart = monthDiff(extraStart, mon);
+      if (mFromStart >= 0 && mFromStart % extraFreq === 0) {
+        extraPrincipal = Math.min(extraAmt, principalBal - principalPaid);
+        if (extraPrincipal < 0) extraPrincipal = 0;
+      }
+    }
+
+    const newPrincipalBal = Math.max(0, principalBal - principalPaid - extraPrincipal);
+    const newProfitBal = Math.max(0, profitBal - profitPaid);
+    const totalBal = newPrincipalBal + newProfitBal;
+
+    rows.push({ i, mon, repayment: monthly, profitPaid, principalPaid, principalBal: newPrincipalBal, totalBal });
+    principalBal = newPrincipalBal;
+    profitBal = newProfitBal;
+    if (principalBal + profitBal < 0.005) break;
+  }
+
+  // Find the first row where principal balance reaches 0
+  const zeroPrincipalRow = rows.find(r => r.principalBal <= 0.005);
+  const adjTenure = zeroPrincipalRow ? zeroPrincipalRow.i : rows.length;
+  const saved = tenure - adjTenure;
+  document.getElementById('t2_adj_tenure').textContent = adjTenure + ' months';
+  document.getElementById('t2_saved').textContent = (saved>0?saved:0) + ' months';
+  // New completion month = take-up month + adjTenure months
+  document.getElementById('t2_new_end').textContent = fmtMon(addMonths(takeup, adjTenure));
+
+  const tbody = document.getElementById('t2_tbody');
+  tbody.innerHTML = '';
+  rows.forEach(r => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="bold">${r.i}</td>
+      <td>${fmtMon(r.mon)}</td>
+      <td>${fmt(r.repayment, t2RoundMode==='ceil' ? 0 : 2)}</td>
+      <td class="neg">${fmt(r.profitPaid)}</td>
+      <td class="pos">${fmt(r.principalPaid)}</td>
+      <td class="gold">${fmt(r.principalBal)}</td>
+      <td class="gold">${fmt(r.totalBal)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // Render balance chart
+  requestAnimationFrame(buildT2ChartData);
+}
+
+// ---- BALANCE CHART ----
+function drawBalanceChart(canvasId, tooltipId, origData, adjData, labels) {
+  const canvas = document.getElementById(canvasId);
+  const wrap   = canvas.parentElement;
+  const tt     = document.getElementById(tooltipId);
+
+  // HiDPI setup — panel may be hidden (display:none), so fall back to parent chain or default
+  let W = wrap.clientWidth;
+  if (!W) {
+    let el = wrap.parentElement;
+    while (el && !el.clientWidth) el = el.parentElement;
+    W = el ? el.clientWidth - 40 : 600;
+  }
+  const H = wrap.clientHeight || 280;
+  canvas.width  = W * devicePixelRatio;
+  canvas.height = H * devicePixelRatio;
+  canvas.style.width  = W + 'px';
+  canvas.style.height = H + 'px';
+
+  const ctx = canvas.getContext('2d');
+  ctx.scale(devicePixelRatio, devicePixelRatio);
+
+  const PAD = { top: 20, right: 20, bottom: 46, left: 70 };
+  const cW = W - PAD.left - PAD.right;
+  const cH = H - PAD.top  - PAD.bottom;
+
+  ctx.clearRect(0, 0, W, H);
+
+  if (!origData || origData.length === 0) {
+    ctx.fillStyle = 'rgba(106,100,88,0.6)';
+    ctx.font = '11px IBM Plex Mono';
+    ctx.textAlign = 'center';
+    ctx.fillText('Enter financing details above to render chart', W/2, H/2);
+    return;
+  }
+
+  // Merge datasets to find overall max
+  const allVals = [...origData, ...adjData].filter(v => v !== null && v !== undefined);
+  const maxVal  = Math.max(...allVals, 1);
+  const minVal  = 0;
+
+  // Decide tick count and step
+  const rawStep = maxVal / 5;
+  const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+  const niceStep = Math.ceil(rawStep / mag) * mag;
+  const nTicks = Math.ceil(maxVal / niceStep) + 1;
+
+  // CSS var helper
+  function cssVar(v) {
+    return getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  }
+  const cAccent2 = '#6aafe8';
+  const cGold    = '#c8a84b';
+  const cBorder  = 'rgba(200,168,75,0.15)';
+  const cText2   = '#a8a090';
+  const cText3   = '#6a6458';
+  const cNavy2   = '#0f2040';
+
+  // Grid lines & Y-axis labels
+  ctx.lineWidth = 1;
+  for (let t = 0; t < nTicks; t++) {
+    const val = t * niceStep;
+    const y = PAD.top + cH - (val / (niceStep * (nTicks-1))) * cH;
+    if (y < PAD.top - 2) continue;
+
+    ctx.beginPath();
+    ctx.strokeStyle = cBorder;
+    ctx.setLineDash([4, 4]);
+    ctx.moveTo(PAD.left, y);
+    ctx.lineTo(PAD.left + cW, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = cText3;
+    ctx.font = '9px IBM Plex Mono';
+    ctx.textAlign = 'right';
+    const label = val >= 1e6
+      ? (val/1e6).toFixed(1)+'M'
+      : val >= 1e3
+        ? (val/1e3).toFixed(0)+'K'
+        : val.toFixed(0);
+    ctx.fillText('RM '+label, PAD.left - 6, y + 3.5);
+  }
+
+  // X-axis labels — pick ~8 ticks evenly
+  const n = labels.length;
+  const xTickEvery = Math.max(1, Math.floor(n / 8));
+  ctx.fillStyle = cText3;
+  ctx.font = '9px IBM Plex Mono';
+  ctx.textAlign = 'center';
+  for (let i = 0; i < n; i += xTickEvery) {
+    const x = PAD.left + (i / (n-1)) * cW;
+    ctx.fillText(labels[i], x, PAD.top + cH + 18);
+  }
+  // Always label last point
+  const xLast = PAD.left + cW;
+  ctx.fillText(labels[n-1], xLast, PAD.top + cH + 18);
+
+  function toXY(i, val) {
+    return {
+      x: PAD.left + (i / (n-1)) * cW,
+      y: PAD.top  + cH - ((val - minVal) / (maxVal - minVal)) * cH
+    };
+  }
+
+  function drawLine(data, color, dashed) {
+    ctx.beginPath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth   = 2;
+    ctx.setLineDash(dashed ? [6, 4] : []);
+    let started = false;
+    for (let i = 0; i < data.length; i++) {
+      if (data[i] == null) continue;
+      const p = toXY(i, data[i]);
+      if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+      else ctx.lineTo(p.x, p.y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  function drawFill(data, color) {
+    ctx.beginPath();
+    ctx.fillStyle = color;
+    let first = true;
+    for (let i = 0; i < data.length; i++) {
+      if (data[i] == null) continue;
+      const p = toXY(i, data[i]);
+      if (first) { ctx.moveTo(p.x, p.y); first = false; }
+      else ctx.lineTo(p.x, p.y);
+    }
+    // close down to baseline
+    for (let i = data.length-1; i >= 0; i--) {
+      if (data[i] == null) continue;
+      ctx.lineTo(toXY(i, 0).x, PAD.top + cH);
+      break;
+    }
+    ctx.lineTo(PAD.left, PAD.top + cH);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Fill areas
+  drawFill(origData, 'rgba(106,175,232,0.08)');
+  drawFill(adjData,  'rgba(200,168,75,0.10)');
+
+  // Lines
+  drawLine(origData, cAccent2, true);
+  drawLine(adjData,  cGold,    false);
+
+  // Axes border
+  ctx.beginPath();
+  ctx.strokeStyle = 'rgba(200,168,75,0.25)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([]);
+  ctx.moveTo(PAD.left, PAD.top);
+  ctx.lineTo(PAD.left, PAD.top + cH);
+  ctx.lineTo(PAD.left + cW, PAD.top + cH);
+  ctx.stroke();
+
+  // ---- Hover / Tooltip ----
+  canvas._chartData = { origData, adjData, labels, PAD, cW, cH, n, maxVal, minVal };
+
+  canvas.onmousemove = function(e) {
+    const rect  = canvas.getBoundingClientRect();
+    const mx    = e.clientX - rect.left;
+    const cd    = canvas._chartData;
+    const idx   = Math.round((mx - cd.PAD.left) / cd.cW * (cd.n - 1));
+    if (idx < 0 || idx >= cd.n) { tt.style.display = 'none'; return; }
+
+    const orig = cd.origData[idx];
+    const adj  = cd.adjData[idx];
+    const lbl  = cd.labels[idx];
+
+    document.getElementById(tooltipId.replace('tooltip','tt_month') === tooltipId ? tooltipId+'_m' : canvasId.replace('chart','tt_month')).textContent = lbl;
+    // direct ids
+    const ttMon  = tt.querySelector('.tt-month');
+    const ttOrig = tt.querySelector('.tt-orig');
+    const ttAdj  = tt.querySelector('.tt-adj');
+    ttMon.textContent  = '📅 ' + lbl;
+    ttOrig.textContent = 'Original : RM ' + (orig !== null ? parseFloat(orig).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2}) : '–');
+    ttAdj.textContent  = 'Adjusted : RM ' + (adj  !== null ? parseFloat(adj).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2}) : '–');
+
+    // position tooltip
+    let tx = e.clientX - rect.left + 14;
+    let ty = e.clientY - rect.top  - 10;
+    if (tx + 200 > W) tx = tx - 210;
+    tt.style.left    = tx + 'px';
+    tt.style.top     = ty + 'px';
+    tt.style.display = 'block';
+
+    // Crosshair
+    const p = toXY(idx, orig !== null ? orig : 0);
+    // redraw to refresh crosshair (lightweight)
+    drawBalanceChart(canvasId, tooltipId, cd.origData, cd.adjData, cd.labels);
+    const cvs2 = document.getElementById(canvasId);
+    const c2   = cvs2.getContext('2d');
+    c2.save();
+    c2.scale(devicePixelRatio, devicePixelRatio);
+    c2.beginPath();
+    c2.strokeStyle = 'rgba(200,168,75,0.3)';
+    c2.lineWidth   = 1;
+    c2.setLineDash([3,3]);
+    c2.moveTo(p.x, cd.PAD.top);
+    c2.lineTo(p.x, cd.PAD.top + cd.cH);
+    c2.stroke();
+    c2.setLineDash([]);
+    // dot on each line
+    [[cd.origData[idx], cAccent2], [cd.adjData[idx], cGold]].forEach(([val, col]) => {
+      if (val == null) return;
+      const dp = toXY(idx, val);
+      c2.beginPath();
+      c2.arc(dp.x, dp.y, 4, 0, Math.PI*2);
+      c2.fillStyle = col;
+      c2.fill();
+      c2.strokeStyle = cNavy2;
+      c2.lineWidth = 1.5;
+      c2.stroke();
+    });
+    c2.restore();
+  };
+  canvas.onmouseleave = function() { tt.style.display = 'none'; };
+}
+
+function buildT1ChartData() {
+  const bal     = parseFloat(document.getElementById('t1_balance').value)||0;
+  const rateAnn = parseFloat(document.getElementById('t1_rate').value)||0;
+  const tenure  = parseInt(document.getElementById('t1_tenure').value)||0;
+  const startMon= getMonthVal('t1_start_mm','t1_start_yyyy');
+  const ppAmt   = parseFloat(document.getElementById('t1_pp_amount').value)||0;
+  const ppStart = getMonthVal('t1_pp_start_mm','t1_pp_start_yyyy');
+  const ppFreq  = parseInt(document.getElementById('t1_pp_freq').value)||1;
+  const extraPmt= parseFloat(document.getElementById('t1_extra').value)||0;
+
+  if (!bal || !tenure || !startMon) return;
+
+  const rMon = rateAnn/100/12;
+  let rawMonthly = (rMon===0) ? bal/tenure : bal * rMon * Math.pow(1+rMon,tenure) / (Math.pow(1+rMon,tenure)-1);
+  const monthly  = applyMonthly(rawMonthly);
+
+  // Original schedule (no extra, no PP, no rate overrides)
+  const origBals = [bal];
+  const labels   = [fmtMon(startMon)];
+  let ob = bal;
+  for (let i = 1; i <= tenure && ob > 0.005; i++) {
+    const profit    = ob * rMon;
+    const principal = Math.min(monthly - profit, ob);
+    ob = Math.max(0, ob - principal);
+    origBals.push(ob);
+    labels.push(fmtMon(addMonths(startMon, i)));
+  }
+
+  // Adjusted schedule (with extra payment + PP + rate overrides)
+  const adjBals = [bal];
+  let outBal    = bal;
+  let curMonthly = monthly;
+  let lastRate   = rateAnn;
+  let recalcNeeded = false;
+
+  for (let i = 1; i <= tenure && outBal > 0.005; i++) {
+    const mon = addMonths(startMon, i-1);
+    if (t1RateOverrides[i] !== undefined) { lastRate = t1RateOverrides[i]; recalcNeeded = true; }
+    const rr = lastRate/100/12;
+    if (recalcNeeded) {
+      const rem = tenure - i + 1;
+      const rawNew = (rr===0) ? outBal/rem : outBal * rr * Math.pow(1+rr,rem) / (Math.pow(1+rr,rem)-1);
+      curMonthly = applyMonthly(rawNew);
+      recalcNeeded = false;
+    }
+    const profit    = outBal * rr;
+    let principal   = curMonthly - profit;
+    if (principal < 0) principal = 0;
+    if (principal > outBal) principal = outBal;
+    let extraMade = 0;
+    if (extraPmt > 0) {
+      extraMade = Math.min(extraPmt, Math.max(0, outBal - principal));
+    }
+    let ppMade = 0;
+    if (ppAmt > 0 && ppStart && mon >= ppStart) {
+      const mfpp = monthDiff(ppStart, mon);
+      if (mfpp >= 0 && mfpp % ppFreq === 0) {
+        ppMade = Math.min(ppAmt, Math.max(0, outBal - principal - extraMade));
+      }
+    }
+    outBal = Math.max(0, outBal - principal - extraMade - ppMade);
+    adjBals.push(outBal);
+    if (outBal < 0.005) break;
+  }
+
+  // Pad shorter array with nulls so both align on same x-axis
+  const maxLen = Math.max(origBals.length, adjBals.length);
+  while (origBals.length < maxLen) origBals.push(null);
+  while (adjBals.length  < maxLen) adjBals.push(null);
+  while (labels.length   < maxLen) labels.push('');
+
+  drawBalanceChart('t1_chart', 't1_tooltip', origBals, adjBals, labels);
+}
+
+function buildT2ChartData() {
+  const amount   = parseFloat(document.getElementById('t2_amount').value)||0;
+  const tenure   = parseInt(document.getElementById('t2_tenure').value)||0;
+  const takeup   = document.getElementById('t2_takeup').value;
+  const nomRate  = parseFloat(document.getElementById('t2_rate').value)||0;
+  const extraAmt = parseFloat(document.getElementById('t2_extra').value)||0;
+  const extraStart = document.getElementById('t2_extra_start').value;
+  const extraFreq  = parseInt(document.getElementById('t2_extra_freq').value)||1;
+
+  if (!amount || !tenure || !takeup) return;
+
+  const totalProfit   = amount * (nomRate/100) * (tenure/12);
+  const totalFinancing= amount + totalProfit;
+  const monthly       = applyMonthly2(totalFinancing / tenure);
+  const sodDenom      = tenure * (tenure + 1) / 2;
+
+  const labels   = [fmtMon(takeup)];
+  const origBals = [amount];
+  const adjBals  = [amount];
+
+  let origPrincipal = amount;
+  let adjPrincipal  = amount;
+  let origProfit    = totalProfit;
+  let adjProfit     = totalProfit;
+
+  for (let i = 1; i <= tenure; i++) {
+    const mon         = addMonths(takeup, i);
+    const digitWeight = tenure - i + 1;
+    const profitPaid  = totalProfit * digitWeight / sodDenom;
+    const principalPaid = monthly - profitPaid;
+
+    // Original (no extra)
+    origPrincipal = Math.max(0, origPrincipal - principalPaid);
+    origProfit    = Math.max(0, origProfit - profitPaid);
+    origBals.push(origPrincipal);
+
+    // Adjusted (with extra)
+    let extraP = 0;
+    if (extraAmt > 0 && extraStart && mon >= extraStart) {
+      const mFromStart = monthDiff(extraStart, mon);
+      if (mFromStart >= 0 && mFromStart % extraFreq === 0) {
+        extraP = Math.min(extraAmt, adjPrincipal - principalPaid);
+        if (extraP < 0) extraP = 0;
+      }
+    }
+    adjPrincipal = Math.max(0, adjPrincipal - principalPaid - extraP);
+    adjProfit    = Math.max(0, adjProfit - profitPaid);
+    adjBals.push(adjPrincipal);
+
+    labels.push(fmtMon(addMonths(takeup, i)));
+    if (origPrincipal <= 0.005 && adjPrincipal <= 0.005) break;
+  }
+
+  drawBalanceChart('t2_chart', 't2_tooltip', origBals, adjBals, labels);
+}
+
+// ---- INIT DEFAULTS
+(function() {
+  const now = new Date();
+  const yy = now.getFullYear();
+  const mm = (now.getMonth()<9?'0':'')+(now.getMonth()+1);
+  const ym = yy+'-'+mm;
+  buildMonthDropdowns('t1_start_mm','t1_start_yyyy', ym, t1Calc);
+  buildMonthDropdowns('t1_pp_start_mm','t1_pp_start_yyyy', ym, t1Calc);
+  document.getElementById('t2_takeup').value = ym;
+  document.getElementById('t2_extra_start').value = ym;
+  t1Calc();
+  t2Calc();
+  // Charts render after layout paint
+  requestAnimationFrame(() => { buildT1ChartData(); buildT2ChartData(); });
+  // Re-render charts on window resize
+  window.addEventListener('resize', () => { buildT1ChartData(); buildT2ChartData(); });
+})();
+</script>
+</body>
+</html>
