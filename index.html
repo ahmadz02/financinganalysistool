@@ -323,6 +323,7 @@
   <div class="type-switcher">
     <button class="type-btn active" onclick="switchType(1)">Type 1 · Reducing Balance</button>
     <button class="type-btn" onclick="switchType(2)">Type 2 · Sum of Digit</button>
+    <button class="type-btn" onclick="switchType(3)">Type 3 · Credit Card Debt</button>
   </div>
 </div>
 
@@ -464,7 +465,9 @@
     </div>
   </div>
 
-  <div class="panel"> — all subsequent rows inherit it automatically. A second override further down creates a new rate segment. Rows with advance principal payment are highlighted in blue.</div>
+  <div class="panel">
+    <div class="panel-title">Amortization Schedule</div>
+    <div class="info-note" style="margin-bottom:12px;">Rate changes keyed into any row will cascade to subsequent rows until another rate override is entered. Rows with extra payment or advance principal payment are highlighted in blue.</div>
     <div class="table-wrap">
       <table id="t1_table">
         <thead>
@@ -628,6 +631,159 @@
   </div>
 </div>
 
+
+<!-- ======================== TYPE 3 ======================== -->
+<div id="page3" class="type-page">
+
+  <div class="panel">
+    <div class="panel-title">Segment 1 — Credit Card Current Balance</div>
+
+    <div class="fields-grid">
+      <div class="field">
+        <label>Current Balance (RM)</label>
+        <input type="number" id="t3_balance" value="10000" step="100" min="0" oninput="t3Calc()">
+      </div>
+      <div class="field">
+        <label>Annual Rate (% p.a.)</label>
+        <input type="number" id="t3_rate" value="18" step="0.01" min="0" oninput="t3Calc()">
+      </div>
+      <div class="field">
+        <label>Minimum Payment To Pay</label>
+        <input type="text" id="t3_min_payment" readonly>
+      </div>
+      <div class="field">
+        <label>Start Date</label>
+        <div class="month-selects">
+          <select id="t3_start_mm" onchange="t3Calc()"></select>
+          <select id="t3_start_yyyy" onchange="t3Calc()"></select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Settle Date</label>
+        <input type="text" id="t3_settle_date" readonly>
+      </div>
+      <div class="field">
+        <label>Months To Settle</label>
+        <input type="text" id="t3_months_settle" readonly>
+      </div>
+    </div>
+
+    <div style="margin-top:16px;">
+      <div class="result-row">
+        <div class="result-card highlight">
+          <div class="rc-label">Minimum Monthly Payment</div>
+          <div class="rc-val" id="t3_min_card">–</div>
+        </div>
+        <div class="result-card">
+          <div class="rc-label">Monthly Rate</div>
+          <div class="rc-val" id="t3_monthly_rate_card">–</div>
+        </div>
+        <div class="result-card">
+          <div class="rc-label">Original Settle Date</div>
+          <div class="rc-val" id="t3_settle_card">–</div>
+        </div>
+        <div class="result-card">
+          <div class="rc-label">Original Months</div>
+          <div class="rc-val" id="t3_months_card">–</div>
+        </div>
+      </div>
+    </div>
+    <div class="info-note">Minimum payment is fixed at 5% of the current balance entered. Monthly profit is calculated using annual rate ÷ 12.</div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Segment 2 — Payment Adjustment</div>
+
+    <div class="fields-grid">
+      <div class="field">
+        <label>Extra Payment Made (RM)</label>
+        <input type="number" id="t3_extra" value="0" step="50" min="0" oninput="t3Calc()">
+      </div>
+      <div class="field">
+        <label>Frequency of Extra Payment</label>
+        <select id="t3_extra_freq" onchange="t3Calc()">
+          <option value="1">Every month</option>
+          <option value="2">Every 2 months</option>
+          <option value="3">Every 3 months</option>
+          <option value="4">Every 4 months</option>
+          <option value="5">Every 5 months</option>
+          <option value="6">Every 6 months</option>
+          <option value="7">Every 7 months</option>
+          <option value="8">Every 8 months</option>
+          <option value="9">Every 9 months</option>
+          <option value="10">Every 10 months</option>
+          <option value="11">Every 11 months</option>
+          <option value="12">Every 12 months</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Expected Settle Date</label>
+        <input type="text" id="t3_expected_settle" readonly>
+      </div>
+      <div class="field">
+        <label>Reduced Month</label>
+        <input type="text" id="t3_reduced_month" readonly>
+      </div>
+    </div>
+
+    <div style="margin-top:16px;">
+      <div class="result-row">
+        <div class="result-card green">
+          <div class="rc-label">Expected Settle Date</div>
+          <div class="rc-val" id="t3_expected_card">–</div>
+        </div>
+        <div class="result-card green">
+          <div class="rc-label">Reduced Month</div>
+          <div class="rc-val" id="t3_reduced_card">–</div>
+        </div>
+        <div class="result-card green">
+          <div class="rc-label">Adjusted Months</div>
+          <div class="rc-val" id="t3_adjusted_months_card">–</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-panel" id="t3_chart_panel">
+    <div class="panel-title">Segment 3 — Balance Trajectory</div>
+    <div class="chart-legend">
+      <div class="legend-item"><div class="legend-dot original"></div> Original Reducing Balance</div>
+      <div class="legend-item"><div class="legend-dot adjusted"></div> Adjusted Balance</div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="t3_chart"></canvas>
+      <div class="chart-tooltip" id="t3_tooltip">
+        <div class="tt-month"></div>
+        <div class="tt-orig"></div>
+        <div class="tt-adj"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Segment 4 — Amortization Table</div>
+    <div class="table-wrap">
+      <table id="t3_table">
+        <thead>
+          <tr>
+            <th>Month #</th>
+            <th>Balance</th>
+            <th>Monthly Rate</th>
+            <th>Monthly Payment</th>
+            <th>Monthly Principal</th>
+            <th>Monthly Profit</th>
+            <th>Extra Payment</th>
+            <th>End Balance</th>
+          </tr>
+        </thead>
+        <tbody id="t3_tbody">
+          <tr><td colspan="8" style="text-align:center;padding:20px;color:var(--text3);">Enter credit card details above to generate schedule</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
 </div><!-- /main -->
 
 <script>
@@ -693,7 +849,7 @@ function switchType(t) {
   document.getElementById('page'+t).classList.add('active');
   document.querySelectorAll('.type-btn')[t-1].classList.add('active');
   // Re-render chart now that the panel is visible and has real dimensions
-  requestAnimationFrame(() => { if(t===1) buildT1ChartData(); else buildT2ChartData(); });
+  requestAnimationFrame(() => { if(t===1) buildT1ChartData(); else if(t===2) buildT2ChartData(); else buildT3ChartData(); });
 }
 
 // Build month/year dropdowns
@@ -1301,6 +1457,126 @@ function buildT2ChartData() {
   drawBalanceChart('t2_chart', 't2_tooltip', origBals, adjBals, labels);
 }
 
+
+// ---- TYPE 3: Credit Card Debt ----
+function buildCreditCardSchedule(balance, annualRate, startMon, extraAmt, extraFreq) {
+  const monthlyRate = annualRate / 100 / 12;
+  const minPayment = balance * 0.05;
+  const rows = [];
+  let outBal = balance;
+  const maxMonths = 600;
+
+  for (let i = 1; i <= maxMonths && outBal > 0.005; i++) {
+    const profit = outBal * monthlyRate;
+    const scheduledPayment = Math.min(minPayment, outBal + profit);
+    let principal = scheduledPayment - profit;
+    if (principal < 0) principal = 0;
+    if (principal > outBal) principal = outBal;
+
+    let extraMade = 0;
+    if (extraAmt > 0 && ((i - 1) % extraFreq === 0)) {
+      extraMade = Math.min(extraAmt, Math.max(0, outBal - principal));
+    }
+
+    const endBal = Math.max(0, outBal - principal - extraMade);
+    rows.push({
+      i,
+      mon: addMonths(startMon, i - 1),
+      balance: outBal,
+      monthlyRate,
+      monthlyPayment: scheduledPayment,
+      principal,
+      profit,
+      extraMade,
+      endBal
+    });
+    outBal = endBal;
+
+    if (minPayment <= profit && extraAmt <= 0 && outBal > 0.005) break;
+  }
+  return rows;
+}
+
+function t3Calc() {
+  const bal = parseFloat(document.getElementById('t3_balance').value) || 0;
+  const rateAnn = parseFloat(document.getElementById('t3_rate').value) || 0;
+  const startMon = getMonthVal('t3_start_mm', 't3_start_yyyy');
+  const extraAmt = parseFloat(document.getElementById('t3_extra').value) || 0;
+  const extraFreq = parseInt(document.getElementById('t3_extra_freq').value) || 1;
+
+  if (!bal || !startMon) return;
+
+  const minPayment = bal * 0.05;
+  const monthlyRate = rateAnn / 12;
+  const origRows = buildCreditCardSchedule(bal, rateAnn, startMon, 0, 1);
+  const adjRows = buildCreditCardSchedule(bal, rateAnn, startMon, extraAmt, extraFreq);
+  const origMonths = origRows.length;
+  const adjMonths = adjRows.length;
+  const originalSettled = origRows.length && origRows[origRows.length - 1].endBal <= 0.005;
+  const adjustedSettled = adjRows.length && adjRows[adjRows.length - 1].endBal <= 0.005;
+  const origSettle = originalSettled ? fmtMon(addMonths(startMon, origMonths)) : 'Not settling';
+  const adjSettle = adjustedSettled ? fmtMon(addMonths(startMon, adjMonths)) : 'Not settling';
+  const reduced = (originalSettled && adjustedSettled) ? Math.max(0, origMonths - adjMonths) : 0;
+
+  document.getElementById('t3_min_payment').value = 'RM ' + fmt(minPayment);
+  document.getElementById('t3_settle_date').value = origSettle;
+  document.getElementById('t3_months_settle').value = originalSettled ? origMonths + ' months' : 'Not settling';
+  document.getElementById('t3_expected_settle').value = adjSettle;
+  document.getElementById('t3_reduced_month').value = reduced + ' months';
+
+  document.getElementById('t3_min_card').textContent = 'RM ' + fmt(minPayment);
+  document.getElementById('t3_monthly_rate_card').textContent = monthlyRate.toFixed(2) + '% / month';
+  document.getElementById('t3_settle_card').textContent = origSettle;
+  document.getElementById('t3_months_card').textContent = originalSettled ? origMonths + ' months' : 'Not settling';
+  document.getElementById('t3_expected_card').textContent = adjSettle;
+  document.getElementById('t3_reduced_card').textContent = reduced + ' months';
+  document.getElementById('t3_adjusted_months_card').textContent = adjustedSettled ? adjMonths + ' months' : 'Not settling';
+
+  const tbody = document.getElementById('t3_tbody');
+  tbody.innerHTML = '';
+  adjRows.forEach(r => {
+    const tr = document.createElement('tr');
+    if (r.extraMade > 0) tr.classList.add('pp-row');
+    tr.innerHTML = `
+      <td class="bold">${r.i}</td>
+      <td class="gold">${fmt(r.balance)}</td>
+      <td>${(r.monthlyRate * 100).toFixed(2)}%</td>
+      <td>${fmt(r.monthlyPayment)}</td>
+      <td class="pos">${fmt(r.principal)}</td>
+      <td class="neg">${fmt(r.profit)}</td>
+      <td class="${r.extraMade > 0 ? 'pos bold' : 'text3'}">${r.extraMade > 0 ? fmt(r.extraMade) : '–'}</td>
+      <td class="gold">${fmt(r.endBal)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  requestAnimationFrame(buildT3ChartData);
+}
+
+function buildT3ChartData() {
+  const bal = parseFloat(document.getElementById('t3_balance').value) || 0;
+  const rateAnn = parseFloat(document.getElementById('t3_rate').value) || 0;
+  const startMon = getMonthVal('t3_start_mm', 't3_start_yyyy');
+  const extraAmt = parseFloat(document.getElementById('t3_extra').value) || 0;
+  const extraFreq = parseInt(document.getElementById('t3_extra_freq').value) || 1;
+  if (!bal || !startMon) return;
+
+  const origRows = buildCreditCardSchedule(bal, rateAnn, startMon, 0, 1);
+  const adjRows = buildCreditCardSchedule(bal, rateAnn, startMon, extraAmt, extraFreq);
+  const maxLen = Math.max(origRows.length, adjRows.length) + 1;
+  const labels = [fmtMon(startMon)];
+  const origBals = [bal];
+  const adjBals = [bal];
+
+  for (let i = 1; i < maxLen; i++) {
+    labels.push(fmtMon(addMonths(startMon, i)));
+    origBals.push(origRows[i - 1] ? origRows[i - 1].endBal : null);
+    adjBals.push(adjRows[i - 1] ? adjRows[i - 1].endBal : null);
+  }
+
+  drawBalanceChart('t3_chart', 't3_tooltip', origBals, adjBals, labels);
+}
+
 // ---- INIT DEFAULTS
 (function() {
   const now = new Date();
@@ -1309,14 +1585,16 @@ function buildT2ChartData() {
   const ym = yy+'-'+mm;
   buildMonthDropdowns('t1_start_mm','t1_start_yyyy', ym, t1Calc);
   buildMonthDropdowns('t1_pp_start_mm','t1_pp_start_yyyy', ym, t1Calc);
+  buildMonthDropdowns('t3_start_mm','t3_start_yyyy', ym, t3Calc);
   document.getElementById('t2_takeup').value = ym;
   document.getElementById('t2_extra_start').value = ym;
   t1Calc();
   t2Calc();
+  t3Calc();
   // Charts render after layout paint
-  requestAnimationFrame(() => { buildT1ChartData(); buildT2ChartData(); });
+  requestAnimationFrame(() => { buildT1ChartData(); buildT2ChartData(); buildT3ChartData(); });
   // Re-render charts on window resize
-  window.addEventListener('resize', () => { buildT1ChartData(); buildT2ChartData(); });
+  window.addEventListener('resize', () => { buildT1ChartData(); buildT2ChartData(); buildT3ChartData(); });
 })();
 </script>
 </body>
